@@ -1,0 +1,39 @@
+{
+    "users": [
+        {
+            "id": "admin001",
+            "name": "Roguim",
+            "email": "roguim@imobiliaria.com",
+            "passwordHash": "YWRtaW4xMjM=",
+            "role": "admin",
+            "status": "active",
+            "createdAt": ""
+        },
+        {
+            "id": "movobsbmd30s",
+            "name": "Daniel Machadp",
+            "email": "daniel@roguim.com.br",
+            "passwordHash": "MTIzNDU2",
+            "role": "user",
+            "status": "active",
+            "createdAt": "2026-05-07T16:01:38.338Z"
+        }
+    ],
+    "groups": [
+        {
+            "id": "movoedyfueww",
+            "name": "Gestao",
+            "description": "",
+            "members": [
+                "movobsbmd30s",
+                "admin001"
+            ],
+            "memberJoinedAt": {
+                "movobsbmd30s": "2026-05-07T16:03:39.687Z",
+                "admin001": "2026-05-07T16:03:39.687Z"
+            },
+            "createdBy": "admin001",
+            "createdAt": "2026-05-07T16:03:39.687Z"
+        }
+    ]
+}

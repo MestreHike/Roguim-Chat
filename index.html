@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roguim Chat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;font-family:'DM Sans',sans-serif;background:#0a0a0a;color:#f0f0f0;overflow:hidden}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background:#C9A84C}
+:root{
+  --gold:#C9A84C;--gold2:#D4AF37;
+  --bg0:#0a0a0a;--bg1:#111111;--bg2:#1a1a1a;--bg4:#2a2a2a;
+  --text:#f0f0f0;--muted:#888;--danger:#ff6b6b;--info:#4db8ff;
+  --radius:12px;--radius-sm:8px;--radius-xs:6px;
+  --gold-border:rgba(201,168,76,.18);--gold-glow:rgba(201,168,76,.25);
+  --transition:all .25s cubic-bezier(.4,0,.2,1);
+}
+button{font-family:'DM Sans',sans-serif;cursor:pointer;border:none;transition:var(--transition)}
+input,textarea,select{font-family:'DM Sans',sans-serif}
+@keyframes goldShimmer{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes slideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes notifPop{0%{transform:scale(0)}60%{transform:scale(1.3)}100%{transform:scale(1)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes sidebarFlash{0%{background:rgba(201,168,76,.22)}100%{background:transparent}}
+@keyframes pulseGold{0%,100%{opacity:1}50%{opacity:.3}}
+.gold-text{
+  background:linear-gradient(135deg,#C9A84C 0%,#F0C040 40%,#C9A84C 70%,#D4AF37 100%);
+  background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  animation:goldShimmer 4s ease infinite;
+}
+
+/* ── LOADING ── */
+.loading-screen{position:fixed;inset:0;background:var(--bg0);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:8999;transition:opacity .5s}
+.loading-screen.fade-out{opacity:0;pointer-events:none}
+.loading-spinner{width:40px;height:40px;border:3px solid rgba(201,168,76,.2);border-top-color:var(--gold);border-radius:50%;animation:spin .9s linear infinite}
+.loading-logo{font-family:'Playfair Display',serif;font-size:28px;font-weight:700}
+.loading-text{font-size:12px;color:var(--muted);letter-spacing:1.5px}
+
+/* ── LOGIN ── */
+.login-wrap{display:flex;align-items:center;justify-content:center;width:100%;height:100%;
+  background:radial-gradient(ellipse at 30% 40%,rgba(201,168,76,.07) 0%,transparent 60%),radial-gradient(ellipse at 70% 70%,rgba(201,168,76,.04) 0%,transparent 50%),var(--bg0)}
+.login-card{background:var(--bg1);border:1px solid var(--gold-border);border-radius:16px;padding:52px 44px;width:100%;max-width:400px;box-shadow:0 32px 80px rgba(0,0,0,.7);animation:slideUp .5s ease}
+.login-logo{font-family:'Playfair Display',serif;font-size:38px;font-weight:700;text-align:center;margin-bottom:8px}
+.login-sub{text-align:center;font-size:12px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:36px}
+.form-group{display:flex;flex-direction:column;gap:7px;margin-bottom:16px}
+.form-group label{font-size:11px;font-weight:600;color:var(--gold);text-transform:uppercase;letter-spacing:1.2px}
+.form-group input{padding:12px 16px;background:var(--bg2);border:1px solid var(--gold-border);border-radius:var(--radius-sm);color:var(--text);font-size:14px;transition:var(--transition)}
+.form-group input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-glow)}
+.login-btn{width:100%;padding:13px;margin-top:4px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--bg0);border-radius:var(--radius-sm);font-weight:700;font-size:14px;letter-spacing:.5px}
+.login-btn:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(201,168,76,.4)}
+.login-btn:active{transform:translateY(0)}
+.login-error{color:var(--danger);font-size:12px;text-align:center;margin-top:10px;opacity:0;transition:opacity .3s;min-height:18px}
+.login-error.show{opacity:1}
+
+/* ── APP ── */
+.app{display:flex;width:100%;height:100%;opacity:0;transition:opacity .4s}
+.app.ready{opacity:1}
+.app.hidden{display:none!important}
+
+/* ── SIDEBAR ── */
+.sidebar{width:310px;min-width:310px;background:var(--bg1);border-right:1px solid var(--gold-border);display:flex;flex-direction:column;overflow:hidden;position:relative;z-index:10}
+.sb-head{padding:16px 14px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sb-logo{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;flex:1;letter-spacing:-.3px;min-width:0}
+.sb-logo span{font-style:italic}
+.icon-btn{width:32px;height:32px;border-radius:var(--radius-xs);background:transparent;color:var(--gold);border:1px solid var(--gold-border);display:flex;align-items:center;justify-content:center;font-size:14px;transition:var(--transition);flex-shrink:0}
+.icon-btn:hover{background:rgba(201,168,76,.12);border-color:var(--gold)}
+.sync-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:9.5px;font-weight:600;letter-spacing:.4px;border:1px solid;flex-shrink:0;color:#4ade80;border-color:rgba(74,222,128,.3);background:rgba(74,222,128,.08)}
+.sync-dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+.sb-search{padding:10px 12px 6px;display:flex;gap:8px}
+.search-input{flex:1;padding:8px 12px;background:var(--bg2);border:1px solid var(--gold-border);border-radius:var(--radius-xs);color:var(--text);font-size:12px}
+.search-input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-glow)}
+.search-input::placeholder{color:var(--muted)}
+.new-btn{width:32px;height:32px;border-radius:var(--radius-xs);flex-shrink:0;background:rgba(201,168,76,.12);border:1px solid var(--gold);color:var(--gold);font-size:20px;display:flex;align-items:center;justify-content:center;font-weight:300}
+.new-btn:hover{background:rgba(201,168,76,.22)}
+.sb-tabs{display:flex;border-bottom:1px solid var(--gold-border);padding:0 12px}
+.tab-btn{flex:1;padding:9px 0;background:transparent;color:var(--muted);border:none;border-bottom:2px solid transparent;font-size:12.5px;font-weight:500;transition:var(--transition)}
+.tab-btn.active{color:var(--gold);border-bottom-color:var(--gold)}
+.conv-list{flex:1;overflow-y:auto;overflow-x:hidden}
+.conv-item{padding:10px 12px;cursor:pointer;border-left:3px solid transparent;display:flex;gap:10px;align-items:center;transition:var(--transition)}
+.conv-item:hover{background:rgba(201,168,76,.05)}
+.conv-item.active{background:var(--bg2);border-left-color:var(--gold)}
+.conv-item.flash{animation:sidebarFlash .6s ease}
+.conv-avatar{width:40px;height:40px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;color:var(--bg0);font-weight:700;font-size:12px;letter-spacing:.5px}
+.conv-info{flex:1;min-width:0}
+.conv-name{font-size:13px;font-weight:600;color:var(--text);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv-preview{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv-meta{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.conv-time{font-size:10px;color:var(--muted)}
+.unread-badge{background:var(--gold);color:var(--bg0);border-radius:50%;min-width:18px;height:18px;padding:0 4px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;animation:notifPop .3s cubic-bezier(.68,-.55,.27,1.55)}
+.conv-empty{padding:28px 14px;text-align:center;color:var(--muted);font-size:12px}
+.sb-foot{padding:12px 14px;border-top:1px solid var(--gold-border);display:flex;align-items:center;gap:10px}
+.user-avatar{width:36px;height:36px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;color:var(--bg0);font-weight:700;font-size:12px}
+.user-info{flex:1;min-width:0}
+.user-name{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-role{font-size:10px;color:var(--muted)}
+.sign-out{padding:6px 10px;background:transparent;color:var(--gold);border:1px solid var(--gold-border);border-radius:var(--radius-xs);font-size:11px;font-weight:600}
+.sign-out:hover{background:rgba(201,168,76,.1);border-color:var(--gold)}
+
+/* ── CHAT PANEL ── */
+.chat-panel{flex:1;display:flex;flex-direction:column;background:var(--bg0);min-width:0}
+.chat-head{padding:13px 16px;border-bottom:1px solid var(--gold-border);display:flex;align-items:center;gap:10px;background:var(--bg1);min-height:62px}
+.back-btn{display:none;width:32px;height:32px;border-radius:var(--radius-xs);background:transparent;border:1px solid var(--gold-border);color:var(--gold);font-size:16px;align-items:center;justify-content:center;flex-shrink:0}
+.back-btn:hover{background:rgba(201,168,76,.1)}
+.chat-head-avatar{width:36px;height:36px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;color:var(--bg0);font-weight:700;font-size:12px}
+.chat-head-info{flex:1;min-width:0}
+.chat-head-name{font-size:14px;font-weight:600;color:var(--text)}
+.chat-head-status{font-size:11px;color:var(--muted)}
+.chat-head-right{display:flex;gap:6px}
+.msgs{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:2px;
+  background-image:repeating-linear-gradient(45deg,transparent,transparent 40px,rgba(201,168,76,.012) 40px,rgba(201,168,76,.012) 41px)}
+.msg-empty{display:flex;align-items:center;justify-content:center;height:100%;flex-direction:column;gap:14px;color:var(--muted)}
+.msg-empty-icon{font-size:44px;opacity:.3}
+.msg-empty-text{font-size:13px}
+.date-sep{text-align:center;margin:16px 0 8px}
+.date-badge{display:inline-block;padding:4px 14px;background:var(--bg2);border:1px solid var(--gold-border);border-radius:20px;font-size:10.5px;color:var(--gold);font-weight:600;letter-spacing:.5px}
+.sys-msg{text-align:center;color:var(--muted);font-size:11px;font-style:italic;margin:6px 0}
+.msg-wrap{display:flex;margin:3px 0;animation:msgIn .2s ease}
+.msg-wrap.sent{justify-content:flex-end}
+.msg-wrap.recv{justify-content:flex-start}
+.msg-col{display:flex;flex-direction:column;max-width:62%}
+.msg-wrap.sent .msg-col{align-items:flex-end}
+.msg-wrap.recv .msg-col{align-items:flex-start}
+.msg-sender{font-size:10px;color:var(--gold);font-weight:600;margin-bottom:2px;padding:0 4px}
+.bubble{padding:9px 13px;border-radius:var(--radius);word-break:break-word;transition:box-shadow .2s;position:relative}
+.bubble:hover{box-shadow:0 4px 16px rgba(201,168,76,.15)}
+.bubble.sent{background:linear-gradient(135deg,#C9A84C,#D4AF37);color:var(--bg0);border-radius:var(--radius) 4px var(--radius) var(--radius)}
+.bubble.recv{background:var(--bg4);color:var(--text);border-radius:4px var(--radius) var(--radius) var(--radius)}
+.msg-text{font-size:13.5px;line-height:1.5}
+.msg-foot{display:flex;align-items:center;gap:4px;margin-top:4px;opacity:.75}
+.msg-time{font-size:10px}
+.tick{font-size:11px}
+.tick.sent-tick{color:rgba(10,10,10,.45)}
+.tick.read{color:#1565c0}
+.msg-img{max-width:220px;max-height:180px;border-radius:var(--radius-sm);cursor:pointer;display:block;margin-top:4px;transition:var(--transition)}
+.msg-img:hover{opacity:.9;transform:scale(1.02)}
+.msg-doc{display:flex;gap:9px;align-items:center;padding:9px 11px;background:rgba(0,0,0,.25);border-radius:var(--radius-sm);margin-top:4px;min-width:200px}
+.doc-icon{font-size:22px}
+.doc-info{flex:1;min-width:0}
+.doc-name{font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc-size{font-size:10px;opacity:.65;margin-top:2px}
+.doc-dl{padding:4px 8px;border-radius:4px;font-size:10px;font-weight:700;border:1px solid currentColor;background:transparent;cursor:pointer;flex-shrink:0}
+.bubble.sent .doc-dl{color:rgba(0,0,0,.7);border-color:rgba(0,0,0,.4)}
+.bubble.recv .doc-dl{color:var(--gold);border-color:var(--gold)}
+.bubble.sent .doc-dl:hover{background:rgba(0,0,0,.1)}
+.bubble.recv .doc-dl:hover{background:rgba(201,168,76,.12)}
+/* Emoji picker */
+.emoji-picker-panel{position:absolute;bottom:calc(100% + 8px);right:16px;background:var(--bg1);border:1px solid var(--gold-border);border-radius:var(--radius-sm);padding:10px;display:none;grid-template-columns:repeat(8,1fr);gap:3px;width:272px;max-height:190px;overflow-y:auto;box-shadow:0 12px 32px rgba(0,0,0,.7);z-index:100;animation:slideUp .15s ease}
+.emoji-picker-panel.show{display:grid}
+.emoji-cell{width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:6px;background:transparent;border:none;cursor:pointer;font-size:17px;transition:var(--transition)}
+.emoji-cell:hover{background:rgba(201,168,76,.12)}
+/* Input area */
+.input-area{padding:12px 14px;border-top:1px solid var(--gold-border);display:flex;gap:7px;align-items:flex-end;background:var(--bg1);position:relative}
+.msg-input{flex:1;padding:10px 13px;background:var(--bg2);border:1px solid var(--gold-border);border-radius:var(--radius-sm);color:var(--text);font-size:13.5px;resize:none;max-height:120px;transition:var(--transition);line-height:1.45}
+.msg-input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-glow)}
+.msg-input::placeholder{color:var(--muted)}
+.attach-menu{position:relative}
+.attach-btn{width:34px;height:34px;border-radius:var(--radius-sm);background:transparent;border:1px solid var(--gold-border);color:var(--gold);font-size:16px;display:flex;align-items:center;justify-content:center}
+.attach-btn:hover{background:rgba(201,168,76,.1);border-color:var(--gold)}
+.attach-pop{position:absolute;bottom:calc(100% + 8px);left:0;background:var(--bg2);border:1px solid var(--gold-border);border-radius:var(--radius-sm);display:none;flex-direction:column;min-width:130px;z-index:100;box-shadow:0 12px 32px rgba(0,0,0,.6);overflow:hidden}
+.attach-pop.show{display:flex;animation:slideUp .18s ease}
+.attach-opt{padding:10px 14px;color:var(--gold);border:none;background:transparent;text-align:left;font-size:12px;font-weight:600;cursor:pointer;border-bottom:1px solid var(--gold-border);transition:var(--transition)}
+.attach-opt:last-child{border:none}
+.attach-opt:hover{background:rgba(201,168,76,.1)}
+.send-btn{width:34px;height:34px;border-radius:var(--radius-sm);flex-shrink:0;background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--bg0);font-size:15px;display:flex;align-items:center;justify-content:center}
+.send-btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(201,168,76,.35)}
+.send-btn:active{transform:translateY(0)}
+
+/* ── RIGHT PANEL ── */
+.right-panel{width:260px;min-width:260px;background:var(--bg1);border-left:1px solid var(--gold-border);overflow-y:auto;display:none;flex-direction:column;animation:slideIn .25s ease}
+.right-panel.show{display:flex}
+.rp-head{padding:14px 14px 10px;border-bottom:1px solid var(--gold-border);display:flex;align-items:center;justify-content:space-between}
+.rp-title{font-family:'Playfair Display',serif;font-size:15px;font-weight:600;color:var(--gold)}
+.rp-close{background:transparent;border:none;color:var(--muted);font-size:18px;cursor:pointer;padding:2px;line-height:1}
+.rp-close:hover{color:var(--gold)}
+.rp-body{padding:14px;display:flex;flex-direction:column;gap:18px}
+.rp-label{font-size:10px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:7px}
+.rp-val{font-size:12px;color:var(--text);line-height:1.6}
+.member-card{display:flex;align-items:center;gap:9px;padding:7px 9px;background:var(--bg2);border-radius:var(--radius-sm);margin-bottom:5px}
+.member-card:last-child{margin-bottom:0}
+.member-av{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;color:var(--bg0);font-weight:700;font-size:9px;flex-shrink:0}
+.member-name{font-size:11.5px;color:var(--text);flex:1}
+.role-chip{font-size:9px;font-weight:700;padding:2px 5px;border-radius:4px;background:rgba(201,168,76,.15);color:var(--gold);letter-spacing:.5px}
+
+/* ── MODALS ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:1000;backdrop-filter:blur(5px);padding:16px}
+.overlay.show{display:flex;animation:fadeIn .2s ease}
+.modal{background:var(--bg1);border:1px solid var(--gold-border);border-radius:16px;padding:30px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;box-shadow:0 32px 80px rgba(0,0,0,.8);animation:slideUp .25s ease;position:relative}
+.modal.wide{max-width:760px}
+.modal-title{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--gold);margin-bottom:20px}
+.modal-close{position:absolute;top:14px;right:14px;background:transparent;border:none;color:var(--muted);font-size:22px;cursor:pointer;line-height:1;padding:2px}
+.modal-close:hover{color:var(--gold)}
+.modal-form{display:flex;flex-direction:column;gap:13px}
+.modal-btns{display:flex;gap:9px;margin-top:18px}
+.mbtn{flex:1;padding:10px 14px;border-radius:var(--radius-sm);font-weight:700;font-size:13px;letter-spacing:.3px}
+.mbtn.primary{background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--bg0);border:none}
+.mbtn.primary:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(201,168,76,.35)}
+.mbtn.secondary{background:var(--bg2);color:var(--gold);border:1px solid var(--gold-border)}
+.mbtn.secondary:hover{background:rgba(201,168,76,.08);border-color:var(--gold)}
+.mbtn.danger{background:#7f1d1d;color:#fca5a5;border:1px solid #991b1b}
+.mbtn.danger:hover{background:#991b1b}
+.form-row{display:flex;flex-direction:column;gap:5px}
+.form-row label{font-size:10.5px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:1px}
+.form-row input,.form-row textarea,.form-row select{padding:10px 13px;background:var(--bg2);border:1px solid var(--gold-border);border-radius:var(--radius-sm);color:var(--text);font-size:13px}
+.form-row input:focus,.form-row textarea:focus,.form-row select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-glow)}
+.form-row select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23C9A84C' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.form-row textarea{resize:vertical;min-height:65px}
+.check-list{display:flex;flex-direction:column;gap:2px;max-height:180px;overflow-y:auto;padding:4px;background:var(--bg2);border:1px solid var(--gold-border);border-radius:var(--radius-sm)}
+.check-item{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:6px;cursor:pointer;transition:var(--transition)}
+.check-item:hover{background:rgba(201,168,76,.07)}
+.check-item input{accent-color:var(--gold);width:14px;height:14px;cursor:pointer}
+.check-item label{font-size:12.5px;cursor:pointer;flex:1;color:var(--text)}
+.check-item .role-hint{font-size:10px;color:var(--muted)}
+.admin-tabs{display:flex;border-bottom:1px solid var(--gold-border);margin-bottom:18px}
+.admin-tab{padding:9px 14px;background:transparent;color:var(--muted);border:none;border-bottom:2px solid transparent;font-size:13px;font-weight:600;transition:var(--transition)}
+.admin-tab.active{color:var(--gold);border-bottom-color:var(--gold)}
+.admin-content{display:none}
+.admin-content.active{display:block;animation:fadeIn .2s ease}
+.admin-top{margin-bottom:14px}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl thead{border-bottom:1px solid var(--gold-border)}
+.tbl th{padding:9px 11px;text-align:left;color:var(--gold);font-weight:700;font-size:10.5px;text-transform:uppercase;letter-spacing:.7px}
+.tbl td{padding:9px 11px;border-bottom:1px solid rgba(201,168,76,.06);color:var(--text)}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:rgba(201,168,76,.03)}
+.badge-role{padding:3px 7px;border-radius:4px;font-size:9.5px;font-weight:700;background:rgba(201,168,76,.15);color:var(--gold)}
+.badge-active{padding:3px 7px;border-radius:4px;font-size:9.5px;font-weight:700;background:rgba(77,184,255,.12);color:var(--info)}
+.badge-inactive{padding:3px 7px;border-radius:4px;font-size:9.5px;font-weight:700;background:rgba(255,107,107,.12);color:var(--danger)}
+.tbtn{padding:4px 8px;border-radius:4px;font-size:9.5px;font-weight:700;background:rgba(201,168,76,.1);color:var(--gold);border:1px solid var(--gold-border);cursor:pointer;transition:var(--transition);margin-right:3px}
+.tbtn:hover{background:rgba(201,168,76,.2)}
+.tbtn.red{background:rgba(255,107,107,.08);color:var(--danger);border-color:rgba(255,107,107,.3)}
+.tbtn.red:hover{background:rgba(255,107,107,.18)}
+
+@media(max-width:768px){
+  .sidebar{position:fixed;left:0;top:0;width:100%;height:100%;z-index:800;transform:translateX(-100%);transition:transform .3s cubic-bezier(.4,0,.2,1)}
+  .sidebar.show{transform:translateX(0)}
+  .back-btn{display:flex!important}
+  .msg-col{max-width:82%}
+  .right-panel{position:fixed;right:0;top:0;width:100%;height:100%;z-index:850;min-width:unset}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading-screen" id="loadingScreen">
+  <div class="loading-logo gold-text">Roguim Chat</div>
+  <div class="loading-spinner"></div>
+  <div class="loading-text" id="loadingText">Carregando…</div>
+</div>
+
+<!-- LOGIN -->
+<div class="login-wrap" id="loginWrap" style="display:none">
+  <div class="login-card">
+    <div class="login-logo gold-text">Roguim Chat</div>
+    <div class="login-sub">Insira as credenciais de login antes de acessar:</div>
+    <form id="loginForm">
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="loginEmail" placeholder="seu@email.com" autocomplete="email" required>
+      </div>
+      <div class="form-group">
+        <label>Senha</label>
+        <input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="login-btn">Entrar</button>
+      <div class="login-error" id="loginErr"></div>
+    </form>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="app hidden" id="appWrap">
+  <div class="sidebar" id="sidebar">
+    <div class="sb-head">
+      <div class="sb-logo gold-text">Roguim<span>Chat</span></div>
+      <div class="sync-badge" id="syncBadge"><div class="sync-dot" id="syncDot"></div><span id="syncLabel">Online</span></div>
+      <button class="icon-btn" id="adminBtn" style="display:none" title="Admin">⚙</button>
+    </div>
+    <div class="sb-search">
+      <input type="text" class="search-input" id="sbSearch" placeholder="Buscar conversas…">
+      <button class="new-btn icon-btn" id="newChatBtn" title="Nova conversa">+</button>
+    </div>
+    <div class="sb-tabs">
+      <button class="tab-btn active" data-tab="chats">Chats</button>
+      <button class="tab-btn" data-tab="groups">Grupos</button>
+    </div>
+    <div class="conv-list" id="convList"></div>
+    <div class="sb-foot">
+      <div class="user-avatar" id="footAvatar">A</div>
+      <div class="user-info">
+        <div class="user-name" id="footName">Usuário</div>
+        <div class="user-role" id="footRole">Membro</div>
+      </div>
+      <button class="sign-out" id="signOutBtn">Sair</button>
+    </div>
+  </div>
+
+  <div class="chat-panel">
+    <div class="chat-head" id="chatHead">
+      <button class="back-btn" id="backBtn">←</button>
+      <div class="chat-head-avatar" id="chatAvatar">💬</div>
+      <div class="chat-head-info">
+        <div class="chat-head-name" id="chatName">Selecione uma conversa</div>
+        <div class="chat-head-status" id="chatStatus"></div>
+      </div>
+      <div class="chat-head-right">
+        <button class="icon-btn" id="infoBtn" style="display:none" title="Info do grupo">ℹ</button>
+      </div>
+    </div>
+    <div class="msgs" id="msgs">
+      <div class="msg-empty"><div class="msg-empty-icon">💬</div><div class="msg-empty-text">Selecione uma conversa para começar</div></div>
+    </div>
+    <div class="input-area">
+      <textarea class="msg-input" id="msgInput" placeholder="Digite uma mensagem…" rows="1"></textarea>
+      <button class="attach-btn" id="emojiBtn" type="button" title="Emoji">😊</button>
+      <div class="emoji-picker-panel" id="emojiPicker"></div>
+      <div class="attach-menu">
+        <button class="attach-btn" id="attachBtn" title="Anexar">📎</button>
+        <div class="attach-pop" id="attachPop">
+          <button class="attach-opt" data-type="image">🖼 Imagem</button>
+          <button class="attach-opt" data-type="document">📄 Documento</button>
+        </div>
+      </div>
+      <button class="send-btn" id="sendBtn" title="Enviar">➤</button>
+    </div>
+  </div>
+
+  <div class="right-panel" id="rightPanel">
+    <div class="rp-head">
+      <div class="rp-title">Info do Grupo</div>
+      <button class="rp-close" id="rpClose">✕</button>
+    </div>
+    <div class="rp-body" id="rpBody"></div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="overlay" id="newChatOverlay">
+  <div class="modal">
+    <button class="modal-close" data-close="newChatOverlay">✕</button>
+    <div class="modal-title">Nova Conversa</div>
+    <input type="text" class="search-input" id="ncSearch" placeholder="Buscar usuários…" style="width:100%;margin-bottom:10px">
+    <div class="check-list" id="ncList" style="max-height:220px"></div>
+    <div class="modal-btns">
+      <button class="mbtn secondary" data-close="newChatOverlay">Cancelar</button>
+      <button class="mbtn primary" id="ncStart">Iniciar Chat</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="adminOverlay">
+  <div class="modal wide">
+    <button class="modal-close" data-close="adminOverlay">✕</button>
+    <div class="modal-title">Por trás dos panos</div>
+    <div class="admin-tabs">
+      <button class="admin-tab active" data-atab="users">Usuários</button>
+      <button class="admin-tab" data-atab="groups">Grupos</button>
+    </div>
+    <div class="admin-content active" id="atab-users">
+      <div class="admin-top"><button class="mbtn primary" id="createUserBtn" style="max-width:180px">+ Criar Usuário</button></div>
+      <table class="tbl"><thead><tr><th>Nome</th><th>Email</th><th>Função</th><th>Status</th><th>Ações</th></tr></thead><tbody id="usersTbl"></tbody></table>
+    </div>
+    <div class="admin-content" id="atab-groups">
+      <div class="admin-top"><button class="mbtn primary" id="createGroupBtn" style="max-width:180px">+ Criar Grupo</button></div>
+      <table class="tbl"><thead><tr><th>Nome</th><th>Membros</th><th>Criado por</th><th>Data</th><th>Ações</th></tr></thead><tbody id="groupsTbl"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="createUserOverlay">
+  <div class="modal">
+    <button class="modal-close" data-close="createUserOverlay">✕</button>
+    <div class="modal-title">Criar Usuário</div>
+    <form class="modal-form" id="createUserForm">
+      <div class="form-row"><label>Nome completo</label><input type="text" id="cuName" required></div>
+      <div class="form-row"><label>Email</label><input type="email" id="cuEmail" required></div>
+      <div class="form-row"><label>Senha</label><input type="password" id="cuPass" required></div>
+      <div class="form-row"><label>Função</label>
+        <select id="cuRole"><option value="user">Corretor / Funcionário</option><option value="admin">Administrador</option></select>
+      </div>
+      <div class="modal-btns">
+        <button type="button" class="mbtn secondary" data-close="createUserOverlay">Cancelar</button>
+        <button type="submit" class="mbtn primary">Criar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="overlay" id="groupOverlay">
+  <div class="modal">
+    <button class="modal-close" data-close="groupOverlay">✕</button>
+    <div class="modal-title" id="groupModalTitle">Criar Grupo</div>
+    <form class="modal-form" id="groupForm">
+      <div class="form-row"><label>Nome do grupo</label><input type="text" id="gName" required></div>
+      <div class="form-row"><label>Descrição <span style="color:var(--muted);font-size:9px">(opcional)</span></label><textarea id="gDesc"></textarea></div>
+      <div class="form-row"><label>Membros</label><div class="check-list" id="gMembers"></div></div>
+      <div class="modal-btns">
+        <button type="button" class="mbtn secondary" data-close="groupOverlay">Cancelar</button>
+        <button type="submit" class="mbtn primary" id="gSubmit">Criar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="overlay" id="imgOverlay">
+  <div style="position:relative;max-width:92vw;max-height:92vh">
+    <button class="modal-close" data-close="imgOverlay" style="position:fixed;top:16px;right:16px;background:rgba(10,10,10,.8);border-radius:50%;width:36px;height:36px;border:1px solid var(--gold-border)">✕</button>
+    <img id="previewImg" style="max-width:90vw;max-height:88vh;border-radius:var(--radius);display:block">
+  </div>
+</div>
+
+<div class="overlay" id="deleteOverlay">
+  <div class="modal" style="max-width:360px">
+    <div class="modal-title" style="color:var(--danger)">Excluir Grupo?</div>
+    <p style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:4px">Ação permanente. Todas as mensagens serão perdidas.</p>
+    <div class="modal-btns">
+      <button class="mbtn secondary" data-close="deleteOverlay">Cancelar</button>
+      <button class="mbtn danger" id="confirmDeleteBtn">Excluir</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="deleteUserOverlay">
+  <div class="modal" style="max-width:360px">
+    <div class="modal-title" style="color:var(--danger)">Excluir Usuário?</div>
+    <p style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:4px">Excluir usuário permanentemente? Esta ação não pode ser desfeita.</p>
+    <div class="modal-btns">
+      <button class="mbtn secondary" data-close="deleteUserOverlay">Cancelar</button>
+      <button class="mbtn danger" id="confirmDeleteUserBtn">Excluir</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="chamarOverlay">
+  <div class="modal" style="max-width:420px">
+    <button class="modal-close" data-close="chamarOverlay">✕</button>
+    <div class="modal-title">Chamar Usuário</div>
+    <p id="chamarUserDisplay" style="font-size:12px;color:var(--muted);margin-bottom:16px">—</p>
+    <div class="modal-form">
+      <button class="mbtn primary" id="chamarDirect" style="text-align:left;padding:10px;font-weight:500;color:var(--bg0)">💬 Iniciar conversa direta</button>
+      <button class="mbtn primary" id="chamarGroup" style="text-align:left;padding:10px;font-weight:500;color:var(--bg0)">👥 Enviar para grupo</button>
+      <button class="mbtn primary" id="chamarUrgent" style="text-align:left;padding:10px;font-weight:500;color:var(--bg0)">🚨 Enviar notificação de urgência</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="chamarGroupOverlay">
+  <div class="modal" style="max-width:440px">
+    <button class="modal-close" data-close="chamarGroupOverlay">✕</button>
+    <div class="modal-title">Selecionar Grupo</div>
+    <div class="check-list" id="chamarGroupList"></div>
+    <div class="modal-btns" style="margin-top:14px">
+      <button class="mbtn secondary" data-close="chamarGroupOverlay">Cancelar</button>
+      <button class="mbtn primary" id="chamarGroupSelect">Abrir</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="chamarUrgentOverlay">
+  <div class="modal" style="max-width:420px">
+    <button class="modal-close" data-close="chamarUrgentOverlay">✕</button>
+    <div class="modal-title">Notificação de Urgência</div>
+    <form class="modal-form" id="chamarUrgentForm">
+      <div class="form-row">
+        <label>Mensagem</label>
+        <textarea id="urgentMsg" placeholder="Digite a mensagem de urgência…" style="min-height:90px" required></textarea>
+      </div>
+      <div class="modal-btns">
+        <button type="button" class="mbtn secondary" data-close="chamarUrgentOverlay">Cancelar</button>
+        <button type="submit" class="mbtn primary">Enviar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const SESSION_KEY = 'ec_session';
+
+function lget(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }
+function lset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+
+let _db = { users: [], groups: [] };
+let _saving = false;
+let _saveQueue = false;
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+async function apiRead() {
+  const r = await fetch('api.php?action=read');
+  return r.json();
+}
+
+async function apiWrite(data) {
+  await fetch('api.php?action=write', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+}
+
+async function apiReadMsgs(convId) {
+  const r = await fetch('api.php?action=read_msgs&conv=' + encodeURIComponent(convId));
+  return r.json();
+}
+
+async function apiWriteMsgs(convId, msgs) {
+  await fetch('api.php?action=write_msgs&conv=' + encodeURIComponent(convId), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(msgs)
+  });
+}
+
+async function apiDeleteMsgs(convId) {
+  await fetch('api.php?action=delete_msgs&conv=' + encodeURIComponent(convId), {
+    method: 'POST'
+  });
+}
+
+async function dbLoad() {
+  try {
+    _db = await apiRead();
+    if (!_db.users) _db.users = [];
+    if (!_db.groups) _db.groups = [];
+    return true;
+  } catch(e) {
+    console.error(e);
+    return false;
+  }
+}
+
+async function dbSave() {
+  if (_saving) { _saveQueue = true; return; }
+  _saving = true;
+  try {
+    await apiWrite(_db);
+  } catch(e) {
+    console.error(e);
+  }
+  _saving = false;
+  if (_saveQueue) { _saveQueue = false; dbSave(); }
+}
+
+async function getMsgs(convId) {
+  return await apiReadMsgs(convId);
+}
+
+async function saveMsgs(convId, msgs) {
+  const MAX = 100;
+  let trimmed = msgs.slice(-MAX);
+  if (trimmed.length > 50) {
+    trimmed = trimmed.map((m, i) => {
+      if (i < trimmed.length - 50 && (m.type === 'image' || m.type === 'document')) {
+        return { ...m, fileData: '', content: m.type === 'image' ? '[image]' : m.content };
+      }
+      return m;
+    });
+  }
+  await apiWriteMsgs(convId, trimmed);
+}
+
+async function delMsgsConv(convId) {
+  await apiDeleteMsgs(convId);
+}
+
+const DB = {
+  get users() { return _db.users; },
+  get groups() { return _db.groups; },
+  userById: id => _db.users.find(u => u.id === id) || null,
+  authenticate: (email, pass) => _db.users.find(u => u.email === email && u.passwordHash === btoa(pass) && u.status === 'active') || null,
+  get session() { return lget(SESSION_KEY); },
+  set session(v) { v ? lset(SESSION_KEY, v) : localStorage.removeItem(SESSION_KEY); },
+  clearSession() { localStorage.removeItem(SESSION_KEY); },
+};
+
+const U = {
+  initials: n => (n||'?').split(' ').map(w=>w[0]||'').join('').slice(0,2).toUpperCase(),
+  esc: s => String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'})[m]),
+  fmtTime: ts => new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false}),
+  fmtDate(ts){
+    const d=new Date(ts),t=new Date(),y=new Date(t); y.setDate(y.getDate()-1);
+    if(d.toDateString()===t.toDateString()) return 'Hoje';
+    if(d.toDateString()===y.toDateString()) return 'Ontem';
+    return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'});
+  },
+  fmtSize: b=>{ if(!b) return '0 B'; const k=1024,s=['B','KB','MB','GB'],i=Math.floor(Math.log(b)/Math.log(k)); return (b/Math.pow(k,i)).toFixed(1)+' '+s[i]; },
+  fileIcon: n=>({pdf:'📄',doc:'📝',docx:'📝',xls:'📊',xlsx:'📊',ppt:'📽',pptx:'📽',txt:'📄',zip:'📦',rar:'📦'})[(n||'').split('.').pop().toLowerCase()]||'📎',
+  convId(type,a,b){ if(type==='private'){const s=[a,b].sort();return `private_${s[0]}_${s[1]}`;} return `group_${a}`; }
+};
+
+const State = { user: null, activeConv: null, tab: 'chats', editGroupId: null, deleteGroupId: null, deleteUserId: null, callTargetUserId: null };
+
+const Msgs = {
+  async get(cid) { return await getMsgs(cid); },
+  async save(cid, msgs) { await saveMsgs(cid, msgs); },
+  async send(cid, { type='text', content='', fileName='', fileData='', fileSize=0 }) {
+    const msg = { id: uid(), senderId: State.user.id, type, content, fileName, fileData, fileSize, timestamp: new Date().toISOString(), read: false };
+    const msgs = await this.get(cid); msgs.push(msg); await this.save(cid, msgs); return msg;
+  },
+  async sendSystem(cid, text) {
+    const msg = { id: uid(), senderId: 'system', type: 'system', content: text, timestamp: new Date().toISOString() };
+    const msgs = await this.get(cid); msgs.push(msg); await this.save(cid, msgs);
+  },
+  async last(cid) { const m = await this.get(cid); return m.length ? m[m.length-1] : null; },
+  async markRead(cid) {
+    const msgs = await this.get(cid); let changed = false;
+    msgs.forEach(m => { if(m.senderId !== State.user.id && !m.read){ m.read=true; changed=true; } });
+    if(changed) await this.save(cid, msgs);
+  },
+  async countUnread(cid) { return (await this.get(cid)).filter(m => m.senderId !== State.user.id && !m.read).length; }
+};
+
+const Modal = {
+  open: id => document.getElementById(id)?.classList.add('show'),
+  close: id => document.getElementById(id)?.classList.remove('show'),
+};
+
+const Auth = {
+  login(email, pass) {
+    const u = DB.authenticate(email, pass);
+    if (!u) { showLoginErr('Email ou senha incorretos.'); return false; }
+    DB.session = u; State.user = u; return true;
+  },
+  logout() {
+    DB.clearSession(); State.user = null; State.activeConv = null;
+    if(_pollInterval) clearInterval(_pollInterval);
+    document.getElementById('appWrap').classList.add('hidden');
+    document.getElementById('loginWrap').style.display = 'flex';
+    document.getElementById('loginForm').reset();
+  },
+  restore() {
+    const s = DB.session; if(!s) return false;
+    const u = DB.userById(s.id);
+    if(u && u.status === 'active') { State.user = u; DB.session = u; return true; }
+    return false;
+  }
+};
+
+function showLoginErr(msg) {
+  const el = document.getElementById('loginErr');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 3500);
+}
+
+const EMOJIS = ['😊','😂','😍','🤔','😱','😢','😎','🤩','🥳','😌','😅','😇','🙌','👏','✨','💯','🔥','👍','💪','🎉','🎈','🎁','💝','❤️','🧡','💛','💚','💙','💜','⭐','🌟','💫'];
+
+function initEmojiPicker() {
+  const panel = document.getElementById('emojiPicker');
+  const btn = document.getElementById('emojiBtn');
+  const input = document.getElementById('msgInput');
+  EMOJIS.forEach(e => {
+    const cell = document.createElement('button');
+    cell.className = 'emoji-cell'; cell.textContent = e; cell.type = 'button';
+    cell.addEventListener('click', ev => { ev.preventDefault(); input.value += e; input.focus(); panel.classList.remove('show'); });
+    panel.appendChild(cell);
+  });
+  btn.addEventListener('click', ev => { ev.preventDefault(); panel.classList.toggle('show'); });
+  document.addEventListener('click', ev => { if(!ev.target.closest('.emoji-picker-panel') && !ev.target.closest('#emojiBtn')) panel.classList.remove('show'); });
+}
+
+function renderSidebar() {
+  const u = State.user;
+  document.getElementById('footAvatar').textContent = U.initials(u.name);
+  document.getElementById('footName').textContent = u.name;
+  document.getElementById('footRole').textContent = u.role === 'admin' ? 'Administrador' : 'Corretor';
+  document.getElementById('adminBtn').style.display = u.role === 'admin' ? 'flex' : 'none';
+  renderConvList();
+}
+
+async function renderConvList() {
+  const list = document.getElementById('convList');
+  const q = document.getElementById('sbSearch').value.toLowerCase();
+  const uid = State.user.id;
+  let items = [];
+
+  if (State.tab === 'chats') {
+    for (const u of _db.users.filter(u => u.id !== uid && u.status === 'active')) {
+      const cid = U.convId('private', uid, u.id);
+      const last = await Msgs.last(cid);
+      const unread = await Msgs.countUnread(cid);
+      items.push({ cid, name: u.name, avatar: U.initials(u.name), last, unread });
+    }
+  } else {
+    for (const g of _db.groups.filter(g => g.members.includes(uid))) {
+      const cid = `group_${g.id}`;
+      const last = await Msgs.last(cid);
+      const unread = await Msgs.countUnread(cid);
+      items.push({ cid, name: g.name, avatar: U.initials(g.name), last, unread });
+    }
+  }
+
+  items.sort((a,b) => {
+    const ta = a.last ? new Date(a.last.timestamp) : 0;
+    const tb = b.last ? new Date(b.last.timestamp) : 0;
+    return tb - ta;
+  });
+  if(q) items = items.filter(i => i.name.toLowerCase().includes(q));
+
+  if(!items.length) { list.innerHTML = `<div class="conv-empty">Nenhuma conversa encontrada</div>`; return; }
+
+  list.innerHTML = items.map(item => {
+    const lm = item.last;
+    let preview = 'Sem mensagens ainda';
+    if(lm) {
+      if(lm.type==='text') preview = U.esc(lm.content.slice(0,45));
+      else if(lm.type==='image') preview = '🖼 Imagem';
+      else if(lm.type==='document') preview = '📄 ' + U.esc(lm.fileName||'');
+      else if(lm.type==='system') preview = lm.content;
+    }
+    const time = lm ? U.fmtTime(lm.timestamp) : '';
+    const isActive = State.activeConv?.id === item.cid;
+    const badge = item.unread > 0 ? `<div class="unread-badge">${item.unread > 99 ? '99+' : item.unread}</div>` : '';
+    return `<div class="conv-item${isActive?' active':''}" data-cid="${item.cid}">
+      <div class="conv-avatar">${U.esc(item.avatar)}</div>
+      <div class="conv-info">
+        <div class="conv-name" style="${item.unread>0?'font-weight:700':''}">${U.esc(item.name)}</div>
+        <div class="conv-preview" style="${item.unread>0?'color:var(--text)':''}">${preview}</div>
+      </div>
+      <div class="conv-meta"><div class="conv-time">${time}</div>${badge}</div>
+    </div>`;
+  }).join('');
+
+  list.querySelectorAll('.conv-item').forEach(el => {
+    el.addEventListener('click', () => {
+      loadConv(el.dataset.cid);
+      if(window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('show');
+    });
+  });
+}
+
+async function loadConv(cid) {
+  State.activeConv = { id: cid };
+  const isGroup = cid.startsWith('group_');
+  const infoBtn = document.getElementById('infoBtn');
+
+  if(isGroup) {
+    const gid = cid.slice(6);
+    const g = _db.groups.find(x => x.id === gid);
+    if(!g) return;
+    document.getElementById('chatAvatar').textContent = U.initials(g.name);
+    document.getElementById('chatName').textContent = g.name;
+    document.getElementById('chatStatus').textContent = `${g.members.length} membros`;
+    infoBtn.style.display = 'flex';
+    if(document.getElementById('rightPanel').classList.contains('show')) renderRightPanel();
+  } else {
+    const [,a,b] = cid.split('_');
+    const otherId = a === State.user.id ? b : a;
+    const other = DB.userById(otherId);
+    if(!other) return;
+    document.getElementById('chatAvatar').textContent = U.initials(other.name);
+    document.getElementById('chatName').textContent = other.name;
+    document.getElementById('chatStatus').textContent = other.role === 'admin' ? 'Administrador' : 'Corretor';
+    infoBtn.style.display = 'none';
+    document.getElementById('rightPanel').classList.remove('show');
+  }
+
+  await Msgs.markRead(cid);
+  await renderMessages(cid);
+  await renderConvList();
+}
+
+async function renderMessages(cid) {
+  const container = document.getElementById('msgs');
+  const isGroup = cid.startsWith('group_');
+  let messages = await Msgs.get(cid);
+
+  if(isGroup) {
+    const gid = cid.slice(6);
+    const g = _db.groups.find(x => x.id === gid);
+    if(g) {
+      const joinedAt = g.memberJoinedAt?.[State.user.id];
+      if(joinedAt) messages = messages.filter(m => m.timestamp >= joinedAt || m.type === 'system');
+    }
+  }
+
+  if(!messages.length) {
+    container.innerHTML = `<div class="msg-empty"><div class="msg-empty-icon">💬</div><div class="msg-empty-text">Nenhuma mensagem ainda — diga olá!</div></div>`;
+    return;
+  }
+
+  let html = '', lastDate = '';
+  messages.forEach(msg => {
+    const dateStr = new Date(msg.timestamp).toDateString();
+    if(dateStr !== lastDate) { lastDate = dateStr; html += `<div class="date-sep"><div class="date-badge">${U.fmtDate(msg.timestamp)}</div></div>`; }
+    if(msg.type === 'system') { html += `<div class="sys-msg">— ${U.esc(msg.content)} —</div>`; return; }
+
+    const sent = msg.senderId === State.user.id;
+    const time = U.fmtTime(msg.timestamp);
+    const tick = sent ? (msg.read ? `<span class="tick read">✓✓</span>` : `<span class="tick sent-tick">✓</span>`) : '';
+    const senderName = isGroup && !sent ? `<div class="msg-sender">${U.esc((DB.userById(msg.senderId)||{name:'?'}).name)}</div>` : '';
+
+    let content = '';
+    if(msg.type==='text') content = `<div class="msg-text">${U.esc(msg.content).replace(/\n/g,'<br>')}</div>`;
+    else if(msg.type==='image') { const safe = msg.fileData.replace(/'/g,"\\'"); content = `<img class="msg-img" src="${msg.fileData}" alt="Imagem" onclick="previewImg('${safe}')">`; }
+    else if(msg.type==='document') {
+      const safeName = (msg.fileName||'').replace(/'/g,"\\'");
+      const safeData = (msg.fileData||'').replace(/'/g,"\\'");
+      content = `<div class="msg-doc"><div class="doc-icon">${U.fileIcon(msg.fileName)}</div><div class="doc-info"><div class="doc-name">${U.esc(msg.fileName||'Arquivo')}</div><div class="doc-size">${U.fmtSize(msg.fileSize)}</div></div><button class="doc-dl" onclick="dlFile('${safeData}','${safeName}')">↓ Salvar</button></div>`;
+    }
+
+    html += `<div class="msg-wrap ${sent?'sent':'recv'}"><div class="msg-col">${senderName}<div class="bubble ${sent?'sent':'recv'}">${content}<div class="msg-foot"><span class="msg-time">${time}</span>${tick}</div></div></div></div>`;
+  });
+
+  container.innerHTML = html;
+  requestAnimationFrame(() => { container.scrollTop = container.scrollHeight; });
+}
+
+function previewImg(src) { document.getElementById('previewImg').src = src; Modal.open('imgOverlay'); }
+function dlFile(data, name) { const a = document.createElement('a'); a.href = data; a.download = name; a.click(); }
+
+async function sendMessage() {
+  const input = document.getElementById('msgInput');
+  const content = input.value.trim();
+  if(!content || !State.activeConv) return;
+  await Msgs.send(State.activeConv.id, { type: 'text', content });
+  input.value = ''; input.style.height = 'auto';
+  await renderMessages(State.activeConv.id);
+  await renderConvList();
+  await dbSave();
+}
+
+async function sendFile(type, file) {
+  if(!State.activeConv) return;
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    await Msgs.send(State.activeConv.id, { type, content: '', fileName: file.name, fileData: e.target.result, fileSize: file.size });
+    await renderMessages(State.activeConv.id);
+    await renderConvList();
+    await dbSave();
+  };
+  reader.readAsDataURL(file);
+}
+
+function renderRightPanel() {
+  if(!State.activeConv?.id?.startsWith('group_')) return;
+  const gid = State.activeConv.id.slice(6);
+  const g = _db.groups.find(x => x.id === gid);
+  if(!g) return;
+  const creator = DB.userById(g.createdBy);
+  const membersHtml = g.members.map(mid => {
+    const u = DB.userById(mid); if(!u) return '';
+    return `<div class="member-card"><div class="member-av">${U.initials(u.name)}</div><div class="member-name">${U.esc(u.name)}</div>${u.role==='admin'?'<span class="role-chip">ADMIN</span>':''}</div>`;
+  }).join('');
+  document.getElementById('rpBody').innerHTML = `
+    <div><div class="rp-label">Nome</div><div class="rp-val">${U.esc(g.name)}</div></div>
+    ${g.description?`<div><div class="rp-label">Descrição</div><div class="rp-val">${U.esc(g.description)}</div></div>`:''}
+    <div><div class="rp-label">Criado por</div><div class="rp-val">${U.esc(creator?creator.name:'?')}</div></div>
+    <div><div class="rp-label">Membros (${g.members.length})</div>${membersHtml}</div>`;
+  document.getElementById('rightPanel').classList.add('show');
+}
+
+function renderUsersTable() {
+  document.getElementById('usersTbl').innerHTML = _db.users.map(u => {
+    const isSelf = u.id === State.user.id;
+    return `<tr>
+      <td style="font-weight:600">${U.esc(u.name)}</td>
+      <td style="font-size:11px;color:var(--muted)">${U.esc(u.email)}</td>
+      <td><span class="badge-role">${u.role === 'admin' ? 'ADMIN' : 'CORRETOR'}</span></td>
+      <td><span class="${u.status==='active'?'badge-active':'badge-inactive'}">${u.status==='active'?'Ativo':'Inativo'}</span></td>
+      <td>
+        ${isSelf?'<span style="color:var(--muted);font-size:11px">—</span>':`
+          <button class="tbtn" onclick="toggleUser('${u.id}')">${u.status==='active'?'Desativar':'Ativar'}</button>
+          <button class="tbtn" onclick="openChamar('${u.id}')">📢 Chamar</button>
+          <button class="tbtn red" onclick="confirmDeleteUser('${u.id}')">Excluir</button>
+        `}
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+async function toggleUser(uid) {
+  if(uid === State.user.id) return;
+  const u = _db.users.find(x => x.id === uid);
+  if(u) { u.status = u.status === 'active' ? 'inactive' : 'active'; await dbSave(); }
+  renderUsersTable(); await renderConvList();
+}
+
+function renderGroupsTable() {
+  const tbody = document.getElementById('groupsTbl');
+  if(!_db.groups.length) { tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px;font-size:12px">Nenhum grupo criado</td></tr>`; return; }
+  tbody.innerHTML = _db.groups.map(g => {
+    const creator = DB.userById(g.createdBy);
+    return `<tr>
+      <td style="font-weight:600">${U.esc(g.name)}</td>
+      <td>${g.members.length}</td>
+      <td>${U.esc(creator?creator.name:'—')}</td>
+      <td>${new Date(g.createdAt).toLocaleDateString('pt-BR')}</td>
+      <td><button class="tbtn" onclick="openEditGroup('${g.id}')">Editar</button><button class="tbtn red" onclick="confirmDelete('${g.id}')">Excluir</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function openCreateGroup() {
+  State.editGroupId = null;
+  document.getElementById('groupModalTitle').textContent = 'Criar Grupo';
+  document.getElementById('gSubmit').textContent = 'Criar';
+  document.getElementById('groupForm').reset();
+  populateGroupMembers([]);
+  Modal.open('groupOverlay');
+}
+
+function openEditGroup(gid) {
+  State.editGroupId = gid;
+  const g = _db.groups.find(x => x.id === gid); if(!g) return;
+  document.getElementById('groupModalTitle').textContent = 'Editar Grupo';
+  document.getElementById('gSubmit').textContent = 'Salvar';
+  document.getElementById('gName').value = g.name;
+  document.getElementById('gDesc').value = g.description || '';
+  populateGroupMembers(g.members);
+  Modal.open('groupOverlay');
+  Modal.close('adminOverlay');
+}
+
+function populateGroupMembers(selected) {
+  const el = document.getElementById('gMembers');
+  const users = _db.users.filter(u => u.id !== State.user.id && u.status === 'active');
+  el.innerHTML = users.map(u => `
+    <div class="check-item">
+      <input type="checkbox" id="gm_${u.id}" value="${u.id}" ${selected.includes(u.id)?'checked':''}>
+      <label for="gm_${u.id}">${U.esc(u.name)} <span class="role-hint">(${u.role})</span></label>
+    </div>`).join('') || '<div style="padding:8px;color:var(--muted);font-size:12px">Nenhum outro usuário</div>';
+}
+
+async function submitGroup(e) {
+  e.preventDefault();
+  const name = document.getElementById('gName').value.trim();
+  const desc = document.getElementById('gDesc').value.trim();
+  if(!name) return;
+  const checkedIds = Array.from(document.querySelectorAll('#gMembers input:checked')).map(cb => cb.value);
+  const members = [...new Set([...checkedIds, State.user.id])];
+  const now = new Date().toISOString();
+
+  if(State.editGroupId) {
+    const g = _db.groups.find(x => x.id === State.editGroupId);
+    if(g) {
+      const newM = members.filter(m => !g.members.includes(m));
+      const remM = g.members.filter(m => !members.includes(m));
+      g.name = name; g.description = desc; g.members = members;
+      if(!g.memberJoinedAt) g.memberJoinedAt = {};
+      newM.forEach(mid => { g.memberJoinedAt[mid] = now; });
+      await dbSave();
+      const cid = `group_${g.id}`;
+      for (const mid of newM) {
+        const u = DB.userById(mid);
+        if(u) await Msgs.sendSystem(cid, `${u.name} foi adicionado ao grupo`);
+      }
+      for (const mid of remM) {
+        const u = DB.userById(mid);
+        if(u) await Msgs.sendSystem(cid, `${u.name} foi removido do grupo`);
+      }
+    }
+  } else {
+    const gid = uid();
+    const memberJoinedAt = {};
+    members.forEach(m => memberJoinedAt[m] = now);
+    _db.groups.push({ id: gid, name, description: desc, members, memberJoinedAt, createdBy: State.user.id, createdAt: now });
+    await dbSave();
+    await Msgs.sendSystem(`group_${gid}`, `Grupo "${name}" criado por ${State.user.name}`);
+  }
+
+  Modal.close('groupOverlay'); Modal.close('adminOverlay');
+  renderGroupsTable(); await renderConvList();
+}
+
+function confirmDelete(gid) { State.deleteGroupId = gid; Modal.open('deleteOverlay'); }
+
+async function deleteGroup() {
+  const gid = State.deleteGroupId;
+  _db.groups = _db.groups.filter(g => g.id !== gid);
+  await delMsgsConv('group_' + gid);
+  await dbSave();
+  if(State.activeConv?.id === `group_${gid}`) {
+    State.activeConv = null;
+    document.getElementById('msgs').innerHTML = `<div class="msg-empty"><div class="msg-empty-icon">🗑</div><div class="msg-empty-text">Este grupo foi excluído</div></div>`;
+    document.getElementById('chatName').textContent = 'Selecione uma conversa';
+    document.getElementById('chatStatus').textContent = '';
+    document.getElementById('rightPanel').classList.remove('show');
+    document.getElementById('infoBtn').style.display = 'none';
+  }
+  Modal.close('deleteOverlay'); renderGroupsTable(); await renderConvList();
+}
+
+function confirmDeleteUser(uid) {
+  if(uid === State.user.id) return;
+  State.deleteUserId = uid;
+  Modal.open('deleteUserOverlay');
+}
+
+async function deleteUser() {
+  const uid = State.deleteUserId;
+  if(!uid || uid === State.user.id) return;
+  
+  const deletedUser = _db.users.find(u => u.id === uid);
+  _db.users = _db.users.filter(u => u.id !== uid);
+  
+  for (const g of _db.groups) {
+    g.members = g.members.filter(m => m !== uid);
+    if(g.memberJoinedAt) delete g.memberJoinedAt[uid];
+  }
+  
+  const otherUsers = _db.users.filter(u => u.id !== State.user.id && u.status === 'active');
+  for (const otherUser of otherUsers) {
+    const cid = U.convId('private', uid, otherUser.id);
+    await delMsgsConv(cid);
+  }
+  
+  await dbSave();
+  
+  if(State.activeConv?.id?.includes(uid)) {
+    State.activeConv = null;
+    document.getElementById('msgs').innerHTML = `<div class="msg-empty"><div class="msg-empty-icon">🗑</div><div class="msg-empty-text">Usuário foi excluído</div></div>`;
+    document.getElementById('chatName').textContent = 'Selecione uma conversa';
+    document.getElementById('chatStatus').textContent = '';
+    document.getElementById('rightPanel').classList.remove('show');
+  }
+  
+  Modal.close('deleteUserOverlay');
+  renderUsersTable();
+  await renderConvList();
+}
+
+function openChamar(uid) {
+  if(uid === State.user.id) return;
+  State.callTargetUserId = uid;
+  const user = DB.userById(uid);
+  if(!user) return;
+  document.getElementById('chamarUserDisplay').textContent = `Chamar: ${U.esc(user.name)}`;
+  Modal.open('chamarOverlay');
+}
+
+async function handleChamarDirect(uid) {
+  if(!uid) return;
+  Modal.close('chamarOverlay');
+  Modal.close('adminOverlay');
+  const cid = U.convId('private', State.user.id, uid);
+  await loadConv(cid);
+  if(window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('show');
+}
+
+async function handleChamarGroup(uid) {
+  if(!uid) return;
+  const userGroups = _db.groups.filter(g => g.members.includes(uid) && g.members.includes(State.user.id));
+  if(!userGroups.length) {
+    alert('Este usuário não pertence a nenhum grupo que você é membro.');
+    return;
+  }
+  const list = document.getElementById('chamarGroupList');
+  list.innerHTML = userGroups.map(g => `
+    <div class="check-item">
+      <input type="radio" name="chamarGroup" id="cgc_${g.id}" value="${g.id}">
+      <label for="cgc_${g.id}">${U.esc(g.name)}</label>
+    </div>`).join('');
+  Modal.close('chamarOverlay');
+  Modal.open('chamarGroupOverlay');
+}
+
+async function selectChamarGroup() {
+  const sel = document.querySelector('#chamarGroupList input[name="chamarGroup"]:checked');
+  if(!sel) return;
+  const gid = sel.value;
+  Modal.close('chamarGroupOverlay');
+  Modal.close('adminOverlay');
+  await loadConv(`group_${gid}`);
+  if(window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('show');
+}
+
+async function handleChamarUrgent(uid) {
+  if(!uid) return;
+  Modal.close('chamarOverlay');
+  Modal.open('chamarUrgentOverlay');
+  document.getElementById('urgentMsg').focus();
+}
+
+async function submitChamarUrgent(e) {
+  e.preventDefault();
+  const uid = State.callTargetUserId;
+  if(!uid) return;
+  const msg = document.getElementById('urgentMsg').value.trim();
+  if(!msg) return;
+  
+  const cid = U.convId('private', State.user.id, uid);
+  await Msgs.sendSystem(cid, `🚨 ATENÇÃO: ${msg}`);
+  await dbSave();
+  
+  Modal.close('chamarUrgentOverlay');
+  Modal.close('adminOverlay');
+  await loadConv(cid);
+  if(window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('show');
+}
+
+function openNewChat() {
+  const el = document.getElementById('ncList');
+  const users = _db.users.filter(u => u.id !== State.user.id && u.status === 'active');
+  el.innerHTML = users.map(u => `
+    <div class="check-item">
+      <input type="radio" name="ncUser" id="nc_${u.id}" value="${u.id}">
+      <label for="nc_${u.id}">${U.esc(u.name)} <span class="role-hint">(${u.role === 'admin' ? 'Admin' : 'Corretor'})</span></label>
+    </div>`).join('') || '<div style="padding:8px;color:var(--muted);font-size:12px">Nenhum usuário disponível</div>';
+  document.getElementById('ncSearch').value = '';
+  Modal.open('newChatOverlay');
+}
+
+function startChat() {
+  const sel = document.querySelector('#ncList input[name="ncUser"]:checked');
+  if(!sel) return;
+  Modal.close('newChatOverlay');
+  State.tab = 'chats';
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'chats'));
+  loadConv(U.convId('private', State.user.id, sel.value));
+}
+
+let _pollInterval = null;
+
+async function pollRefresh() {
+  try {
+    _db = await apiRead();
+    if(!_db) return;
+    if(!_db.users) _db.users = [];
+    if(!_db.groups) _db.groups = [];
+    await renderConvList();
+    if(State.activeConv) await renderMessages(State.activeConv.id);
+  } catch(e) {
+    console.error(e);
+  }
+}
+
+function startPolling() {
+  if(_pollInterval) clearInterval(_pollInterval);
+  _pollInterval = setInterval(pollRefresh, 5000);
+}
+
+function bootApp() {
+  renderSidebar();
+  document.getElementById('msgs').innerHTML = `<div class="msg-empty"><div class="msg-empty-icon">💬</div><div class="msg-empty-text">Selecione uma conversa para começar</div></div>`;
+  document.getElementById('chatName').textContent = 'Selecione uma conversa';
+  document.getElementById('chatStatus').textContent = '';
+  document.getElementById('chatAvatar').textContent = '💬';
+  document.getElementById('infoBtn').style.display = 'none';
+  document.getElementById('rightPanel').classList.remove('show');
+  document.getElementById('loginWrap').style.display = 'none';
+  const app = document.getElementById('appWrap');
+  app.classList.remove('hidden');
+  requestAnimationFrame(() => app.classList.add('ready'));
+  initEmojiPicker();
+  startPolling();
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const loading = document.getElementById('loadingScreen');
+
+  document.getElementById('loadingText').textContent = 'Carregando dados…';
+  const ok = await dbLoad();
+  loading.classList.add('fade-out');
+  setTimeout(() => loading.style.display = 'none', 500);
+
+  if(!ok) {
+    alert('Não foi possível carregar o banco de dados.');
+    document.getElementById('loginWrap').style.display = 'flex';
+    return;
+  }
+
+  document.getElementById('loginForm').addEventListener('submit', e => {
+    e.preventDefault();
+    if(Auth.login(document.getElementById('loginEmail').value, document.getElementById('loginPass').value)) bootApp();
+  });
+
+  document.getElementById('signOutBtn').addEventListener('click', Auth.logout.bind(Auth));
+
+  document.getElementById('sbSearch').addEventListener('input', () => renderConvList());
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active'); State.tab = btn.dataset.tab; renderConvList();
+    });
+  });
+
+  document.getElementById('newChatBtn').addEventListener('click', openNewChat);
+  document.getElementById('ncStart').addEventListener('click', startChat);
+  document.getElementById('ncSearch').addEventListener('input', e => {
+    const q = e.target.value.toLowerCase();
+    document.querySelectorAll('#ncList .check-item').forEach(item => {
+      item.style.display = item.querySelector('label').textContent.toLowerCase().includes(q) ? 'flex' : 'none';
+    });
+  });
+
+  const msgInput = document.getElementById('msgInput');
+  msgInput.addEventListener('keydown', e => { if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); sendMessage(); } });
+  msgInput.addEventListener('input', () => { msgInput.style.height='auto'; msgInput.style.height=Math.min(msgInput.scrollHeight,120)+'px'; });
+  document.getElementById('sendBtn').addEventListener('click', sendMessage);
+
+  document.getElementById('attachBtn').addEventListener('click', e => { e.stopPropagation(); document.getElementById('attachPop').classList.toggle('show'); });
+  document.querySelectorAll('.attach-opt').forEach(opt => {
+    opt.addEventListener('click', () => {
+      if(!State.activeConv) return;
+      const input = document.createElement('input'); input.type = 'file';
+      if(opt.dataset.type === 'image') input.accept = 'image/jpeg,image/png,image/gif,image/webp';
+      input.onchange = ev => { const f = ev.target.files[0]; if(f) sendFile(opt.dataset.type, f); };
+      input.click();
+      document.getElementById('attachPop').classList.remove('show');
+    });
+  });
+  document.addEventListener('click', e => { if(!e.target.closest('.attach-menu')) document.getElementById('attachPop').classList.remove('show'); });
+
+  document.getElementById('adminBtn').addEventListener('click', () => {
+    renderUsersTable(); renderGroupsTable(); Modal.open('adminOverlay');
+  });
+  document.getElementById('createUserBtn').addEventListener('click', () => { document.getElementById('createUserForm').reset(); Modal.open('createUserOverlay'); });
+  document.getElementById('createUserForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = document.getElementById('cuEmail').value.trim();
+    if(_db.users.some(u => u.email === email)) { alert('Este email já está em uso.'); return; }
+    _db.users.push({
+      id: uid(), name: document.getElementById('cuName').value.trim(), email,
+      passwordHash: btoa(document.getElementById('cuPass').value),
+      role: document.getElementById('cuRole').value, status: 'active', createdAt: new Date().toISOString()
+    });
+    await dbSave();
+    Modal.close('createUserOverlay');
+    renderUsersTable(); await renderConvList();
+  });
+  document.querySelectorAll('.admin-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.admin-content').forEach(c => c.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById(`atab-${tab.dataset.atab}`)?.classList.add('active');
+    });
+  });
+  document.getElementById('createGroupBtn').addEventListener('click', openCreateGroup);
+  document.getElementById('groupForm').addEventListener('submit', submitGroup);
+  document.getElementById('confirmDeleteBtn').addEventListener('click', deleteGroup);
+  
+  document.getElementById('confirmDeleteUserBtn').addEventListener('click', deleteUser);
+  document.getElementById('chamarDirect').addEventListener('click', () => handleChamarDirect(State.callTargetUserId));
+  document.getElementById('chamarGroup').addEventListener('click', () => handleChamarGroup(State.callTargetUserId));
+  document.getElementById('chamarUrgent').addEventListener('click', () => handleChamarUrgent(State.callTargetUserId));
+  document.getElementById('chamarGroupSelect').addEventListener('click', selectChamarGroup);
+  document.getElementById('chamarUrgentForm').addEventListener('submit', submitChamarUrgent);
+
+  document.getElementById('infoBtn').addEventListener('click', () => {
+    const rp = document.getElementById('rightPanel');
+    rp.classList.contains('show') ? rp.classList.remove('show') : renderRightPanel();
+  });
+  document.getElementById('rpClose').addEventListener('click', () => document.getElementById('rightPanel').classList.remove('show'));
+
+  document.getElementById('backBtn').addEventListener('click', () => document.getElementById('sidebar').classList.add('show'));
+
+  document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => Modal.close(btn.dataset.close)));
+  document.querySelectorAll('.overlay').forEach(ov => ov.addEventListener('click', e => { if(e.target === ov) ov.classList.remove('show'); }));
+
+  if(Auth.restore()) bootApp();
+  else document.getElementById('loginWrap').style.display = 'flex';
+});
+</script>
+</body>
+</html>
